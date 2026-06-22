@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cijferdashboard — brugklas TL/Havo</title>
+<style>
+  :root{
+    --paper:#f7f7f3;
+    --card:#ffffff;
+    --ink:#1c2230;
+    --ink-soft:#5a6373;
+    --line:#e4e4dc;
+    --line-strong:#cdcdc2;
+    --norm:#27408b;        /* bespreeknorm 7,0 */
+    --good:#2f7d4f;        /* >= 7,0 */
+    --ok:#6b7280;          /* 6,0 - 6,9 */
+    --watch:#bd7c1f;       /* 5,5 - 5,9 */
+    --bad:#bf463b;         /* < 5,5 onvoldoende */
+    --shadow:0 1px 2px rgba(28,34,48,.05),0 8px 24px rgba(28,34,48,.05);
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);line-height:1.45;
+    font-feature-settings:"tnum" 1;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 22px 64px}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+  /* header */
+  header.top{margin-bottom:26px}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+  h1{font-family:var(--serif);font-weight:600;font-size:30px;line-height:1.1;margin:.35em 0 .1em;letter-spacing:-.01em}
+  .sub{color:var(--ink-soft);font-size:15px;max-width:62ch}
+
+  section{margin-top:30px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .sec-head h2{font-family:var(--serif);font-weight:600;font-size:20px;margin:0;letter-spacing:-.01em}
+  .sec-head .hint{font-size:13px;color:var(--ink-soft)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+
+  /* KPI */
+  .kpi{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:0}
+  .kpi .big{padding:24px 26px;border-right:1px solid var(--line)}
+  .kpi .big .label{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+  .kpi .big .value{font-family:var(--serif);font-size:68px;line-height:.95;margin:.12em 0 .04em;letter-spacing:-.02em}
+  .kpi .big .of{font-size:14px;color:var(--ink-soft)}
+  .kpi .verdict{padding:24px 26px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .pill{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:13px;font-weight:600;
+    padding:5px 11px;border-radius:999px;border:1px solid var(--line-strong)}
+  .pill .dot{width:9px;height:9px;border-radius:50%}
+  .verdict p{margin:0;font-size:14.5px;color:var(--ink);max-width:54ch}
+  .scale-wrap{padding:0 26px 24px}
+  .scale-cap{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft);margin-bottom:6px}
+
+  /* table of subjects */
+  .vakken{overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;
+    text-align:left;padding:14px 16px;border-bottom:1px solid var(--line)}
+  thead th.r{text-align:right}
+  thead th.c{text-align:center}
+  tbody td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  .vak-naam{font-weight:600;font-size:15px}
+  .cijfer{font-family:var(--serif);font-size:23px;font-weight:600;text-align:right;letter-spacing:-.01em}
+  .afg{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:7px;
+    font-weight:700;font-size:14px;color:#fff}
+  .delta{font-size:12.5px;font-weight:600}
+  .spark{display:block}
+  .tag{font-size:12px;color:var(--ink-soft)}
+
+  /* trend */
+  .trend-card{padding:18px 18px 8px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 4px 14px;font-size:12.5px;color:var(--ink-soft)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .chart-note{padding:0 6px 16px;font-size:13px;color:var(--ink-soft)}
+
+  /* insights */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .insight{padding:18px 20px}
+  .insight h3{font-size:14px;margin:0 0 10px;letter-spacing:.02em}
+  .insight ul{margin:0;padding-left:18px}
+  .insight li{font-size:14px;margin:7px 0;color:var(--ink)}
+  .insight li b{font-weight:600}
+
+  .foot{margin-top:30px;font-size:12.5px;color:var(--ink-soft);line-height:1.6}
+  .foot h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px;color:var(--ink-soft)}
+  .foot ol{margin:0;padding-left:18px}
+
+  @media (max-width:720px){
+    .kpi{grid-template-columns:1fr}
+    .kpi .big{border-right:none;border-bottom:1px solid var(--line)}
+    .grid2{grid-template-columns:1fr}
+    h1{font-size:25px}
+    thead th.hide,tbody td.hide{display:none}
+  }
+  @media print{
+    body{background:#fff}
+    .card{box-shadow:none}
+    .wrap{padding:0}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">Brugklas TL/Havo · schooljaar 2025–2026</div>
+    <h1>Cijferdashboard — koers richting klas 2</h1>
+    <p class="sub">Overzicht van de 7 hoofdvakken die meewegen voor de overgang naar TL of Havo, met de stand van nu, de lijn over het jaar en de sterke en zwakke plekken. Gebaseerd op de cijfers uit de app; nog niet alle cijfers van dit jaar zijn binnen.</p>
+  </header>
+
+  <!-- KPI -->
+  <section>
+    <div class="sec-head">
+      <h2>Gemiddelde over de 7 hoofdvakken</h2>
+      <span class="hint">norm bespreekgroep: 7,0</span>
+    </div>
+    <div class="card kpi">
+      <div class="big">
+        <div class="label">Gemiddeld nu</div>
+        <div class="value num" id="kpiValue">6,6</div>
+        <div class="of">afgerond per vak: gemiddeld <b class="num">6,7</b> · norm <b class="num">7,0</b></div>
+      </div>
+      <div class="verdict">
+        <span class="pill"><span class="dot" style="background:var(--watch)"></span> Onder de bespreeknorm — opgaande lijn</span>
+        <p>Het gemiddelde staat op <b>6,7</b>. De drempel van <b>7,0</b> voor de bespreekgroep is nog niet gehaald, maar de afstand is klein geworden. Geen enkel hoofdvak staat nog onder de voldoende-grens en de jaarlijn loopt door — dat is het verhaal voor het mentorgesprek.</p>
+      </div>
+      <div class="scale-wrap" style="grid-column:1 / -1">
+        <div class="scale-cap"><span>4</span><span>onvoldoende&nbsp;5,5</span><span>norm&nbsp;7,0</span><span>10</span></div>
+        <svg id="scale" width="100%" height="46" role="img" aria-label="Gemiddelde 6,6 op een schaal van 4 tot 10"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- subjects -->
+  <section>
+    <div class="sec-head">
+      <h2>Per hoofdvak</h2>
+      <span class="hint">cijfer = gewogen gemiddelde nu · lijntje = verloop per periode</span>
+    </div>
+    <div class="card vakken">
+      <table>
+        <thead>
+          <tr>
+            <th>Vak</th>
+            <th class="c" style="text-align:left">Verloop per periode</th>
+            <th class="r hide">Rapport</th>
+            <th class="r">Nu</th>
+          </tr>
+        </thead>
+        <tbody id="vakBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- trend -->
+  <section>
+    <div class="sec-head">
+      <h2>Alle cijfers over het jaar</h2>
+      <span class="hint">elk bolletje is één telmoment (hoofdvakken)</span>
+    </div>
+    <div class="card trend-card">
+      <div class="legend" id="legend"></div>
+      <svg id="trend" width="100%" height="340" role="img" aria-label="Spreiding van cijfers over de tijd met de gemiddelden voor en na januari"></svg>
+      <p class="chart-note" id="trendNote"></p>
+    </div>
+  </section>
+
+  <!-- insights -->
+  <section>
+    <div class="sec-head"><h2>Sterke plekken &amp; aandachtspunten</h2></div>
+    <div class="grid2">
+      <div class="card insight">
+        <h3 style="color:var(--good)">Sterk &amp; verbeterend</h3>
+        <ul>
+          <li><b>Aardrijkskunde — 8,1.</b> Het sterkste vak, stabiel hoog met onder meer een 9,3 en een 8,9 bij de recente toetsen. Compenseert in z'n eentje een flink stuk.</li>
+          <li><b>Vier van de zeven hoofdvakken ronden af op een 7 of hoger:</b> Aardrijkskunde (8) en Wiskunde, Engels en Geschiedenis (elk een 7).</li>
+          <li><b>Nederlands keert om — 5,6 → 6,0.</b> Twee nieuwe voldoendes (6,8 en 6,5) tillen het zwakste vak boven de voldoende-grens. De duidelijkste verbetering van deze set.</li>
+          <li><b>De jaarlijn loopt op.</b> Het gewogen gemiddelde steeg van 6,4 vóór januari naar 6,8 daarna; bij de meeste vakken is recent werk beter dan het begin van het jaar.</li>
+        </ul>
+      </div>
+      <div class="card insight">
+        <h3 style="color:var(--bad)">Aandachtspunten</h3>
+        <ul>
+          <li><b>Frans — 6,2.</b> Nu het laagste hoofdvak en het meest wisselvallig: een 8,2 én een 4,6 in hetzelfde jaar.</li>
+          <li><b>Smalle marge boven de 6.</b> Nederlands (6,0) en Biologie (6,5) zitten dicht op de voldoende-grens — weinig buffer bij een tegenvaller.</li>
+          <li><b>Wiskunde zakt net onder de 7.</b> Door een recente 6,0 daalt het decimale gemiddelde naar 6,95; het rondt nog af op een 7, maar de marge is dun.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <h4>Aannames &amp; kanttekeningen</h4>
+    <ol>
+      <li><b>Welke 7 vakken &amp; hoe het telt.</b> Aangenomen: Nederlands, Engels, Frans, Wiskunde, Geschiedenis, Aardrijkskunde en Biologie, gemiddeld als rekenkundig gemiddelde van de vakgemiddelden. Scholen verschillen hierin (decimaal vs. afgerond cijfer, breedte van de bespreekzone). Check de exacte overgangsnorm bij de mentor voordat je conclusies trekt.</li>
+      <li><b>Nederlands.</b> De herkansing van januari heeft het oude cijfer vervangen; dat oude cijfer is uit het systeem verdwenen. Het rapportgemiddelde uit de app (5,60) geeft de actuele stand weer en is hier aangehouden.</li>
+      <li><b>"Nu" = voortschrijdend gewogen gemiddelde</b> per vak op basis van alle zichtbare telmomenten (weging 0 telt niet mee). De twee nieuwe cijfers zijn meegerekend met de doorgegeven weging: Engels 7,5 (3×) en Aardrijkskunde 8,9 (1×). Niet alle cijfers zijn binnen, dus het beeld verschuift nog.</li>
+    </ol>
+  </div>
+
+</div>
+
+<script>
+const VAKKEN = [
+  {naam:"Aardrijkskunde", nu:8.11, afg:8, per:[["P1",7.30],["P2",7.90],["P3",7.77],["P4",8.11]]},
+  {naam:"Wiskunde",       nu:6.95, afg:7, per:[["P1",6.30],["P2",6.78],["P3",6.82],["P4",6.95]]},
+  {naam:"Engels",         nu:6.59, afg:7, per:[["P1",6.17],["P2",5.99],["nu",6.59]]},
+  {naam:"Geschiedenis",   nu:6.51, afg:7, per:[["P1",5.30],["P2",6.15],["P3",6.45],["P4",6.51]]},
+  {naam:"Biologie",       nu:6.48, afg:6, per:[["P2",5.60],["P3",6.20],["P4",6.48]]},
+  {naam:"Frans",          nu:6.18, afg:6, per:[["P1",7.30],["P2",6.45],["P3",7.12],["P4",6.18]]},
+  {naam:"Nederlands",     nu:6.02, afg:6, per:[["P2",5.00],["P3",5.88],["P4",6.02]]},
+];
+
+// chronological counting tests (weging > 0) for the 7 hoofdvakken
+const TESTS = [
+  ["2025-10-17","Frans",7.3,1],
+  ["2025-10-27","Wiskunde",6.3,1],
+  ["2025-11-07","Aardrijkskunde",7.3,2],
+  ["2025-11-12","Engels",5.3,1],
+  ["2025-11-14","Biologie",5.8,2],
+  ["2025-11-26","Engels",6.6,2],
+  ["2025-11-27","Geschiedenis",5.3,2],
+  ["2025-12-02","Wiskunde",6.6,1],
+  ["2025-12-05","Frans",5.6,1],
+  ["2025-12-12","Nederlands",5.0,2],
+  ["2025-12-17","Aardrijkskunde",8.5,2],
+  ["2026-01-19","Biologie",5.4,2],
+  ["2026-01-26","Wiskunde",7.1,2],
+  ["2026-02-12","Frans",8.2,2],
+  ["2026-02-18","Nederlands",6.3,2],
+  ["2026-03-02","Geschiedenis",7.0,2],
+  ["2026-03-03","Engels",5.4,1],
+  ["2026-03-11","Aardrijkskunde",7.5,2],
+  ["2026-03-18","Biologie",7.4,2],
+  ["2026-03-19","Frans",6.3,1],
+  ["2026-03-25","Engels",6.1,2],
+  ["2026-03-25","Engels",5.9,2],
+  ["2026-04-02","Wiskunde",6.9,2],
+  ["2026-04-08","Geschiedenis",6.4,3],
+  ["2026-04-22","Geschiedenis",6.9,3],
+  ["2026-05-14","Engels",5.5,2],
+  ["2026-05-20","Aardrijkskunde",9.3,2],
+  ["2026-05-21","Wiskunde",8.7,1],
+  ["2026-05-22","Nederlands",6.8,1],
+  ["2026-05-27","Engels",8.9,1],
+  ["2026-06-01","Biologie",7.0,2],
+  ["2026-06-03","Nederlands",4.2,1],
+  ["2026-06-03","Geschiedenis",6.2,3],
+  ["2026-06-09","Frans",4.6,3],
+  ["2026-06-11","Engels",7.2,2],
+  ["2026-06-13","Engels",7.5,3],
+  ["2026-06-16","Aardrijkskunde",8.9,1],
+  ["2026-06-17","Wiskunde",6.0,1],
+  ["2026-06-17","Biologie",6.8,2],
+  ["2026-06-18","Aardrijkskunde",7.0,1],
+  ["2026-06-18","Nederlands",6.8,2],
+  ["2026-06-19","Geschiedenis",7.3,2],
+  ["2026-06-19","Nederlands",6.5,2],
+  ["2026-06-20","Engels",7.0,2],
+];
+
+const COLORS = {
+  "Aardrijkskunde":"#2f7d4f",
+  "Wiskunde":"#27408b",
+  "Biologie":"#4a9d8e",
+  "Geschiedenis":"#8a6d3b",
+  "Engels":"#b5562f",
+  "Frans":"#9450a8",
+  "Nederlands":"#bf463b",
+};
+
+const KPI = 6.69;          // gemiddelde van de 7 vakgemiddelden
+const NL = "nl-NL";
+const fmt = v => v.toLocaleString(NL,{minimumFractionDigits:1,maximumFractionDigits:1});
+
+function gradeColor(g){
+  if(g>=7.0) return "var(--good)";
+  if(g>=6.0) return "var(--ok)";
+  if(g>=5.5) return "var(--watch)";
+  return "var(--bad)";
+}
+function gradeColorHex(g){
+  if(g>=7.0) return "#2f7d4f";
+  if(g>=6.0) return "#6b7280";
+  if(g>=5.5) return "#bd7c1f";
+  return "#bf463b";
+}
+const SVGNS="http://www.w3.org/2000/svg";
+function el(name,attrs){const e=document.createElementNS(SVGNS,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+
+/* ---------- KPI scale ---------- */
+function drawScale(){
+  const svg=document.getElementById("scale");
+  const W=svg.clientWidth||820, H=46, padL=8, padR=8, top=14, h=12;
+  const lo=4, hi=10;
+  const x=v=>padL+(v-lo)/(hi-lo)*(W-padL-padR);
+  // track
+  svg.appendChild(el("rect",{x:padL,y:top,width:W-padL-padR,height:h,rx:6,fill:"#ececded9"}));
+  // onvoldoende zone (4 - 5.5)
+  svg.appendChild(el("rect",{x:padL,y:top,width:x(5.5)-padL,height:h,rx:6,fill:"#f0d9d6"}));
+  // norm + onvoldoende markers
+  [[5.5,"#bf463b","onvoldoende"],[7.0,"#27408b","norm"]].forEach(([v,c])=>{
+    svg.appendChild(el("line",{x1:x(v),y1:top-5,x2:x(v),y2:top+h+5,stroke:c,"stroke-width":2,"stroke-dasharray":"3 3"}));
+  });
+  // value marker
+  const vx=x(KPI);
+  svg.appendChild(el("line",{x1:vx,y1:top-7,x2:vx,y2:top+h+7,stroke:"#1c2230","stroke-width":3}));
+  const c=el("circle",{cx:vx,cy:top+h/2,r:7,fill:"#1c2230"});svg.appendChild(c);
+  const t=el("text",{x:vx,y:top+h+26,"text-anchor":"middle","font-size":13,"font-weight":700,fill:"#1c2230"});
+  t.setAttribute("font-family","var(--serif)");t.textContent=fmt(KPI);svg.appendChild(t);
+}
+
+/* ---------- subject sparklines + rows ---------- */
+function sparkline(per){
+  const W=180,H=42,pad=6,lo=4,hi=10;
+  const svg=el("svg",{width:W,height:H,class:"spark",viewBox:`0 0 ${W} ${H}`});
+  const n=per.length;
+  const x=i=>pad+ (n>1? i/(n-1):0)*(W-2*pad);
+  const y=v=>pad+(1-(v-lo)/(hi-lo))*(H-2*pad);
+  // reference lines 5.5 and 7.0
+  svg.appendChild(el("line",{x1:0,y1:y(7.0),x2:W,y2:y(7.0),stroke:"#27408b","stroke-width":1,"stroke-dasharray":"2 3",opacity:.45}));
+  svg.appendChild(el("line",{x1:0,y1:y(5.5),x2:W,y2:y(5.5),stroke:"#bf463b","stroke-width":1,"stroke-dasharray":"2 3",opacity:.35}));
+  let d="";
+  per.forEach((p,i)=>{ d+=(i?"L":"M")+x(i).toFixed(1)+" "+y(p[1]).toFixed(1)+" "; });
+  svg.appendChild(el("path",{d,fill:"none",stroke:"#9aa1ad","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  per.forEach((p,i)=>{
+    const last=i===n-1;
+    svg.appendChild(el("circle",{cx:x(i),cy:y(p[1]),r:last?4:2.6,
+      fill:last?gradeColorHex(p[1]):"#c4c9d1",
+      stroke:last?"#fff":"none","stroke-width":last?1.5:0}));
+  });
+  return svg;
+}
+function buildRows(){
+  const tb=document.getElementById("vakBody");
+  VAKKEN.forEach(v=>{
+    const tr=document.createElement("tr");
+
+    const td1=document.createElement("td");
+    const first=v.per[0], lastv=v.per[v.per.length-1][1];
+    const change=lastv-first[1];
+    td1.innerHTML=`<div class="vak-naam">${v.naam}</div>`+
+      `<div class="tag">${first[0]} ${fmt(first[1])} → nu `+
+      `<span class="delta" style="color:${change>=0?'var(--good)':'var(--bad)'}">`+
+      `${change>=0?'▲':'▼'} ${fmt(Math.abs(change))}</span></div>`;
+    tr.appendChild(td1);
+
+    const td2=document.createElement("td");
+    td2.appendChild(sparkline(v.per));
+    tr.appendChild(td2);
+
+    const td3=document.createElement("td");
+    td3.className="r hide";
+    td3.innerHTML=`<span class="afg" style="background:${gradeColorHex(v.nu)}">${v.afg}</span>`;
+    tr.appendChild(td3);
+
+    const td4=document.createElement("td");
+    td4.className="cijfer num";
+    td4.style.color=gradeColorHex(v.nu);
+    td4.textContent=fmt(v.nu);
+    tr.appendChild(td4);
+
+    tb.appendChild(tr);
+  });
+}
+
+/* ---------- trend scatter ---------- */
+function days(d){return (new Date(d)).getTime()/86400000;}
+function buildTrend(){
+  const svg=document.getElementById("trend");
+  const W=svg.clientWidth||1000, H=340;
+  const m={t:16,r:16,b:34,l:34};
+  const lo=3.5,hi=10;
+  const t0=days("2025-10-01"), t1=days("2026-06-20");
+  const x=t=>m.l+(days(t)-t0)/(t1-t0)*(W-m.l-m.r);
+  const y=v=>m.t+(1-(v-lo)/(hi-lo))*(H-m.t-m.b);
+
+  // y gridlines / labels
+  for(let g=4;g<=10;g++){
+    svg.appendChild(el("line",{x1:m.l,y1:y(g),x2:W-m.r,y2:y(g),stroke:"#eeeee6","stroke-width":1}));
+    const t=el("text",{x:m.l-7,y:y(g)+4,"text-anchor":"end","font-size":11,fill:"#9aa1ad"});t.textContent=g;svg.appendChild(t);
+  }
+  // month labels
+  const months=[["2025-10-01","okt"],["2025-11-01","nov"],["2025-12-01","dec"],["2026-01-01","jan"],["2026-02-01","feb"],["2026-03-01","mrt"],["2026-04-01","apr"],["2026-05-01","mei"],["2026-06-01","jun"]];
+  months.forEach(([d,l])=>{
+    const t=el("text",{x:x(d),y:H-12,"text-anchor":"middle","font-size":11,fill:"#9aa1ad"});t.textContent=l;svg.appendChild(t);
+  });
+
+  // reference lines 5.5 and 7.0
+  svg.appendChild(el("line",{x1:m.l,y1:y(7.0),x2:W-m.r,y2:y(7.0),stroke:"#27408b","stroke-width":1.5,"stroke-dasharray":"5 4",opacity:.7}));
+  svg.appendChild(el("line",{x1:m.l,y1:y(5.5),x2:W-m.r,y2:y(5.5),stroke:"#bf463b","stroke-width":1.5,"stroke-dasharray":"5 4",opacity:.55}));
+  let lab=el("text",{x:W-m.r-4,y:y(7.0)-6,"text-anchor":"end","font-size":11,"font-weight":700,fill:"#27408b"});lab.textContent="norm 7,0";svg.appendChild(lab);
+  lab=el("text",{x:W-m.r-4,y:y(5.5)+14,"text-anchor":"end","font-size":11,"font-weight":700,fill:"#bf463b"});lab.textContent="onvoldoende 5,5";svg.appendChild(lab);
+
+  // january divider
+  const jx=x("2026-01-09");
+  svg.appendChild(el("line",{x1:jx,y1:m.t,x2:jx,y2:H-m.b,stroke:"#c9ccc2","stroke-width":1.5}));
+  const jl=el("text",{x:jx+6,y:m.t+12,"font-size":11,"font-weight":600,fill:"#8b8f86"});jl.textContent="januari";svg.appendChild(jl);
+
+  // pre/post weighted averages as bold segments
+  const preAvg=6.36, postAvg=6.76;
+  svg.appendChild(el("line",{x1:x("2025-10-10"),y1:y(preAvg),x2:jx,y2:y(preAvg),stroke:"#1c2230","stroke-width":3,opacity:.85}));
+  svg.appendChild(el("line",{x1:jx,y1:y(postAvg),x2:x("2026-06-14"),y2:y(postAvg),stroke:"#1c2230","stroke-width":3,opacity:.85}));
+  function avgTag(xx,v,anchor){
+    const g=el("g",{});
+    const tx=el("text",{x:xx,y:y(v)-7,"text-anchor":anchor,"font-size":11.5,"font-weight":700,fill:"#1c2230"});
+    tx.textContent="gem. "+fmt(v);g.appendChild(tx);svg.appendChild(g);
+  }
+  avgTag(x("2025-11-10"),preAvg,"middle");
+  avgTag(x("2026-04-10"),postAvg,"middle");
+
+  // dots
+  TESTS.forEach(([d,vak,g,w])=>{
+    const r=w>=3?5.4:(w>=2?4.4:3.4);
+    const c=el("circle",{cx:x(d),cy:y(g),r,fill:COLORS[vak],opacity:.82,stroke:"#fff","stroke-width":1});
+    const title=el("title");title.textContent=`${vak} · ${fmt(g)} (${w}×) · ${new Date(d).toLocaleDateString(NL,{day:'numeric',month:'short'})}`;
+    c.appendChild(title);
+    svg.appendChild(c);
+  });
+
+  document.getElementById("trendNote").innerHTML=
+    "Gewogen gemiddelde van de telmomenten: <b>"+fmt(preAvg)+"</b> vóór januari en <b>"+fmt(postAvg)+"</b> daarna — een lichte maar duidelijke stap omhoog. De grootste sprong zit in het voortschrijdend gemiddelde per vak (zie tabel hierboven), waar bijna alle vakken door het jaar heen oplopen.";
+}
+
+/* ---------- legend ---------- */
+function buildLegend(){
+  const wrap=document.getElementById("legend");
+  Object.keys(COLORS).forEach(k=>{
+    const s=document.createElement("span");
+    s.innerHTML=`<i style="background:${COLORS[k]}"></i>${k}`;
+    wrap.appendChild(s);
+  });
+}
+
+function render(){
+  document.getElementById("kpiValue").textContent=fmt(KPI);
+  drawScale();buildRows();buildLegend();buildTrend();
+}
+render();
+let to;window.addEventListener("resize",()=>{clearTimeout(to);to=setTimeout(()=>{
+  document.getElementById("scale").innerHTML="";
+  document.getElementById("trend").innerHTML="";
+  drawScale();buildTrend();
+},180);});
+</script>
+</body>
+</html>
